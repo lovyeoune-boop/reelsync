@@ -181,7 +181,7 @@ export function TemplateIntake({
                   </div>
                   <div className="flex items-center justify-between font-mono text-[11px] text-slate-300">
                     <span>{stats.summary}</span>
-                    <span className="text-slate-500">{stats.totalDuration}s</span>
+                    <span className="text-slate-400">{stats.totalDuration}s</span>
                   </div>
                 </div>
               </button>

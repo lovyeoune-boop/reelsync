@@ -207,6 +207,13 @@ export default function App() {
       return next;
     });
     setSelectedSlotIndex(toIdx);
+    const target = slots[toIdx];
+    if (target) {
+      currentTimeRef.current = target.startTime;
+      playbackOriginRef.current = performance.now() - target.startTime * 1000;
+      setCurrentTime(target.startTime);
+      lastSlotTriggeredRef.current = toIdx;
+    }
   };
 
   const handleClearSlot = (idx) => {
@@ -328,6 +335,7 @@ export default function App() {
               href="https://github.com/lovyeoune-boop/reelsync"
               target="_blank"
               rel="noreferrer"
+              aria-label="Open ReelSync GitHub repository"
               className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-violet-400/50 hover:text-white transition-colors"
             >
               <GitBranch className="h-3.5 w-3.5" />
@@ -397,10 +405,10 @@ export default function App() {
       {statusNotice && (
         <div
           role="status"
-          className="fixed bottom-5 right-5 z-50 flex items-center gap-2 rounded-2xl border border-violet-500/40 bg-[#0F111A]/95 px-4 py-2.5 text-xs font-medium text-violet-200 shadow-2xl backdrop-blur-xl"
+          className="fixed bottom-4 inset-x-4 sm:inset-x-auto sm:right-5 sm:max-w-md z-50 flex items-center gap-2 rounded-2xl border border-violet-500/40 bg-[#0F111A]/95 px-4 py-2.5 text-xs font-medium text-violet-200 shadow-2xl backdrop-blur-xl"
         >
-          <Sparkles className="h-3.5 w-3.5 text-violet-400" />
-          {statusNotice}
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-violet-400" />
+          <span className="truncate">{statusNotice}</span>
         </div>
       )}
     </div>

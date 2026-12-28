@@ -237,9 +237,9 @@ export function PhotoSwapper({
               {/* Top Slot Bar */}
               <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
                 <div className="flex items-center gap-1 text-[11px] font-mono text-slate-300">
-                  <GripVertical className="h-3 w-3 text-slate-500 cursor-grab" />
+                  <GripVertical className="h-3 w-3 text-slate-400 cursor-grab" />
                   <span className="font-semibold text-white">#{idx + 1}</span>
-                  <span className="text-slate-500">{slot.duration}s</span>
+                  <span className="text-slate-400">{slot.duration}s</span>
                 </div>
                 {slot.photoUrl && (
                   <button
@@ -287,7 +287,7 @@ export function PhotoSwapper({
                         e.stopPropagation();
                         singleInputRefs.current[idx]?.click();
                       }}
-                      className="absolute bottom-1.5 right-1.5 rounded-lg bg-black/70 px-2 py-1 text-[10px] font-medium text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
+                      className="absolute top-1.5 right-1.5 rounded-lg bg-black/75 px-2 py-0.5 text-[10px] font-medium text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                     >
                       Swap
                     </button>
@@ -302,11 +302,11 @@ export function PhotoSwapper({
                     }}
                     className="flex h-full w-full flex-col items-center justify-center gap-2 p-2 text-center text-slate-400 hover:text-violet-300 transition-colors cursor-pointer"
                   >
-                    <ImagePlus className="h-6 w-6 text-slate-500" />
+                    <ImagePlus className="h-6 w-6 text-slate-400" />
                     <span className="text-[11px] font-medium">
                       Tap or Drop Photo
                     </span>
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-[10px] text-slate-400">
                       9:16 crop
                     </span>
                   </button>
@@ -316,7 +316,7 @@ export function PhotoSwapper({
                   <div
                     className={`pointer-events-none absolute inset-x-1.5 flex justify-center ${
                       slot.overlayPosition === 'top'
-                        ? 'top-2'
+                        ? 'top-8'
                         : slot.overlayPosition === 'center'
                           ? 'top-1/2 -translate-y-1/2'
                           : 'bottom-2'

@@ -65,7 +65,7 @@ export function BeatTimeline({
                 onClick={() => onSelectSlot(idx)}
                 style={{ flexGrow: slot.duration }}
                 title={`Slot ${idx + 1}: ${slot.startTime.toFixed(2)}s–${slot.endTime.toFixed(2)}s (${slot.duration}s)`}
-                className={`relative flex flex-col justify-between overflow-hidden rounded-xl border p-2 text-left transition-all cursor-pointer min-w-[38px] ${
+                className={`relative flex flex-col justify-between overflow-hidden rounded-xl border px-1.5 py-1.5 text-left transition-all cursor-pointer min-w-[46px] ${
                   isPlayingThis
                     ? 'border-white bg-violet-600/35 ring-2 ring-violet-400/50'
                     : isSelected

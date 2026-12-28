@@ -283,7 +283,7 @@ export function ReelPreviewPlayer({
           )}
         </button>
 
-        <p className="text-center text-[11px] text-slate-500">
+        <p className="text-center text-[11px] text-slate-400">
           Client-side 720×1280 export via Canvas MediaRecorder (
           {preferredMime?.ext === 'mp4'
             ? 'native MP4 supported'
