@@ -1,16 +1,21 @@
-# React + Vite
+# ReelSync
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+A responsive, mobile-first creator studio web app that lets creators recreate viral Instagram Reels and TikToks using their own gallery photos synced to exact beat-map cut timestamps.
 
-Currently, two official plugins are available:
+## Features
+- **Input & Trending Templates:** Paste an Instagram Reel / TikTok link or upload a reference `.mp4` video to analyze its cut rhythm, or pick from 5 pre-loaded beat-map presets (6 to 16 cuts).
+- **Cut & Beat-Map Timeline:** Proportional visual timeline showing exact slot durations (`0.0s–0.4s`, etc.), beat drops, optional text overlay markers, and a live scrubbable playhead.
+- **Photo Gallery Swapper:** Batch multi-photo upload, per-slot drag-and-drop or mobile tap-to-upload, automatic 9:16 center-crop, slot drag/tap reordering, and per-slot on-screen text overlay editor.
+- **Live 9:16 Studio Preview & Export:** Beat-synced vertical video player with subtle Ken Burns zoom toggle, Web Audio API synthesized beat playback, and client-side `Canvas + MediaRecorder` export (`reelExporter.js`, structured for `ffmpeg.wasm` MP4 transcoding).
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Tech Stack
+- React + Vite
+- Tailwind CSS v4
+- Lucide React Icons
+- Web Audio API & HTML5 Canvas `MediaRecorder`
 
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and Oxlint's TypeScript related rules in your project.
+## Local Development
+```bash
+npm install
+npm run dev
+```
