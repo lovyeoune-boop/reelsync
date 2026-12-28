@@ -12,13 +12,12 @@ import {
 import { beatAudio } from './utils/beatAudio';
 import { generateSampleGallery } from './utils/samplePhotos';
 
-function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result || ''));
-    reader.onerror = () => reject(new Error('Failed to read image file.'));
-    reader.readAsDataURL(file);
-  });
+function createPhotoEntry(file) {
+  return {
+    photoUrl: URL.createObjectURL(file),
+    photoName: file.name || 'gallery-photo.jpg',
+    isObjectUrl: true,
+  };
 }
 
 export default function App() {
@@ -67,6 +66,19 @@ export default function App() {
   useEffect(() => {
     beatAudio.setMuted(muted);
   }, [muted]);
+
+  // Prevent browser from navigating away if user drops a photo slightly outside a slot
+  useEffect(() => {
+    const preventWindowDrop = (e) => {
+      e.preventDefault();
+    };
+    window.addEventListener('dragover', preventWindowDrop);
+    window.addEventListener('drop', preventWindowDrop);
+    return () => {
+      window.removeEventListener('dragover', preventWindowDrop);
+      window.removeEventListener('drop', preventWindowDrop);
+    };
+  }, []);
 
   // Smooth requestAnimationFrame loop for exact beat-map timing
   useEffect(() => {
@@ -150,42 +162,43 @@ export default function App() {
     videoEl.src = objectUrl;
   };
 
-  const handleBatchUploadFiles = async (files) => {
-    const loaded = await Promise.all(
-      files.map(async (f) => ({
-        photoUrl: await fileToDataUrl(f),
-        photoName: f.name,
-      }))
-    );
+  const handleBatchUploadFiles = (files, startIndex = 0) => {
+    const loaded = files.map((f) => createPhotoEntry(f));
 
     setSlots((prev) => {
       const next = [...prev];
       let fileIdx = 0;
-      // Fill empty slots first
-      for (let i = 0; i < next.length && fileIdx < loaded.length; i += 1) {
+      // Fill empty slots starting from startIndex first
+      for (let i = startIndex; i < next.length && fileIdx < loaded.length; i += 1) {
         if (!next[i].photoUrl) {
           next[i] = { ...next[i], ...loaded[fileIdx] };
           fileIdx += 1;
         }
       }
-      // If extra files remain, overwrite from slot 0
-      for (let i = 0; i < next.length && fileIdx < loaded.length; i += 1) {
+      // Wrap around to earlier empty slots if startIndex > 0
+      for (let i = 0; i < startIndex && fileIdx < loaded.length; i += 1) {
+        if (!next[i].photoUrl) {
+          next[i] = { ...next[i], ...loaded[fileIdx] };
+          fileIdx += 1;
+        }
+      }
+      // If extra files remain, overwrite starting from startIndex
+      for (let i = startIndex; i < next.length && fileIdx < loaded.length; i += 1) {
         next[i] = { ...next[i], ...loaded[fileIdx] };
         fileIdx += 1;
       }
       return next;
     });
-    showNotice(`Loaded ${loaded.length} photo${loaded.length === 1 ? '' : 's'} into slots`);
+    showNotice(`Loaded ${loaded.length} gallery photo${loaded.length === 1 ? '' : 's'} into slots`);
   };
 
-  const handleUploadSingleSlot = async (idx, file) => {
-    const photoUrl = await fileToDataUrl(file);
+  const handleUploadSingleSlot = (idx, file) => {
+    const entry = createPhotoEntry(file);
     setSlots((prev) =>
-      prev.map((slot, i) =>
-        i === idx ? { ...slot, photoUrl, photoName: file.name } : slot
-      )
+      prev.map((slot, i) => (i === idx ? { ...slot, ...entry } : slot))
     );
     setSelectedSlotIndex(idx);
+    showNotice(`Added "${entry.photoName}" to Slot #${idx + 1}`);
   };
 
   const handleSwapSlots = (fromIdx, toIdx) => {
@@ -379,6 +392,7 @@ export default function App() {
               onClearAllSlots={handleClearAllSlots}
               onLoadSamplePhotos={handleLoadSamplePhotos}
               onUpdateSlotOverlay={handleUpdateSlotOverlay}
+              onInvalidFileNotice={showNotice}
             />
           </div>
 

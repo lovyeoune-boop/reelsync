@@ -9,7 +9,17 @@ import {
   Type,
   Upload,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
+
+const IMAGE_EXT_RE = /\.(jpe?g|png|webp|gif|bmp|avif|svg|heic|heif)$/i;
+
+function extractImageFiles(fileList) {
+  return Array.from(fileList || []).filter(
+    (file) =>
+      (file.type && file.type.startsWith('image/')) ||
+      IMAGE_EXT_RE.test(file.name || '')
+  );
+}
 
 export function PhotoSwapper({
   slots,
@@ -22,9 +32,8 @@ export function PhotoSwapper({
   onClearAllSlots,
   onLoadSamplePhotos,
   onUpdateSlotOverlay,
+  onInvalidFileNotice,
 }) {
-  const batchInputRef = useRef(null);
-  const singleInputRefs = useRef({});
   const [draggedSlotIndex, setDraggedSlotIndex] = useState(null);
   const [dragOverSlotIndex, setDragOverSlotIndex] = useState(null);
   const [isBatchDragOver, setIsBatchDragOver] = useState(false);
@@ -34,29 +43,38 @@ export function PhotoSwapper({
 
   const handleBatchDrop = (e) => {
     e.preventDefault();
+    e.stopPropagation();
     setIsBatchDragOver(false);
-    const files = Array.from(e.dataTransfer.files || []).filter((f) =>
-      f.type.startsWith('image/')
-    );
+    const files = extractImageFiles(e.dataTransfer.files);
     if (files.length > 0) {
       onBatchUploadFiles(files);
+    } else if (e.dataTransfer.files?.length > 0 && onInvalidFileNotice) {
+      onInvalidFileNotice('Please drop image files (JPG, PNG, WebP).');
     }
   };
 
-  const handleSlotDragStart = (idx) => {
+  const handleSlotDragStart = (e, idx) => {
+    e.dataTransfer.effectAllowed = 'move';
+    e.dataTransfer.setData('text/plain', String(idx));
     setDraggedSlotIndex(idx);
   };
 
   const handleSlotDrop = (e, targetIdx) => {
     e.preventDefault();
+    e.stopPropagation();
     setDragOverSlotIndex(null);
 
-    // Check if user dropped image file(s) from desktop onto this slot
-    const files = Array.from(e.dataTransfer.files || []).filter((f) =>
-      f.type.startsWith('image/')
-    );
-    if (files.length > 0) {
-      onUploadSingleSlot(targetIdx, files[0]);
+    // Check if user dropped image file(s) from desktop/gallery onto this slot
+    const droppedFiles = e.dataTransfer.files;
+    if (droppedFiles && droppedFiles.length > 0) {
+      const images = extractImageFiles(droppedFiles);
+      if (images.length === 1) {
+        onUploadSingleSlot(targetIdx, images[0]);
+      } else if (images.length > 1) {
+        onBatchUploadFiles(images, targetIdx);
+      } else if (onInvalidFileNotice) {
+        onInvalidFileNotice('Please drop image files (JPG, PNG, WebP).');
+      }
       setDraggedSlotIndex(null);
       return;
     }
@@ -88,10 +106,10 @@ export function PhotoSwapper({
           <button
             type="button"
             onClick={onLoadSamplePhotos}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-violet-500/40 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-200 hover:bg-violet-500/25 transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.04] px-3 py-2 text-xs font-medium text-slate-300 hover:border-violet-400/50 hover:text-white transition-colors cursor-pointer"
           >
-            <Sparkles className="h-3.5 w-3.5" />
-            Load Sample Photos
+            <Sparkles className="h-3.5 w-3.5 text-violet-400" />
+            Try Demo Photos
           </button>
 
           {filledCount > 0 && (
@@ -109,8 +127,13 @@ export function PhotoSwapper({
 
       {/* Batch Dropzone */}
       <div
+        onDragEnter={(e) => {
+          e.preventDefault();
+          setIsBatchDragOver(true);
+        }}
         onDragOver={(e) => {
           e.preventDefault();
+          e.dataTransfer.dropEffect = 'copy';
           setIsBatchDragOver(true);
         }}
         onDragLeave={() => setIsBatchDragOver(false)}
@@ -136,27 +159,29 @@ export function PhotoSwapper({
         </div>
 
         <input
-          ref={batchInputRef}
           id="batch-photo-upload"
           name="batchPhotoUpload"
           type="file"
-          accept="image/*"
+          accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic,.avif"
           multiple
           onChange={(e) => {
-            const files = Array.from(e.target.files || []);
-            if (files.length > 0) onBatchUploadFiles(files);
+            const files = extractImageFiles(e.target.files);
+            if (files.length > 0) {
+              onBatchUploadFiles(files);
+            } else if (e.target.files?.length > 0 && onInvalidFileNotice) {
+              onInvalidFileNotice('Please select image files (JPG, PNG, WebP).');
+            }
             e.target.value = '';
           }}
-          className="hidden"
+          className="sr-only"
         />
-        <button
-          type="button"
-          onClick={() => batchInputRef.current?.click()}
-          className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/20 px-4 py-2.5 text-xs font-semibold text-white transition-colors cursor-pointer shrink-0"
+        <label
+          htmlFor="batch-photo-upload"
+          className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-violet-600 to-indigo-600 hover:from-violet-500 hover:to-indigo-500 px-4 py-2.5 text-xs font-semibold text-white transition-all cursor-pointer shrink-0 shadow-lg shadow-violet-600/25"
         >
           <Upload className="h-3.5 w-3.5" />
-          Select Multiple Photos
-        </button>
+          Select Photos from Gallery
+        </label>
       </div>
 
       {/* Selected Slot Text Overlay Editor */}
@@ -217,8 +242,10 @@ export function PhotoSwapper({
           return (
             <div
               key={slot.id}
-              draggable
-              onDragStart={() => handleSlotDragStart(idx)}
+              onDragEnter={(e) => {
+                e.preventDefault();
+                setDragOverSlotIndex(idx);
+              }}
               onDragOver={(e) => {
                 e.preventDefault();
                 setDragOverSlotIndex(idx);
@@ -234,10 +261,19 @@ export function PhotoSwapper({
                     : 'border-white/10 bg-black/30 hover:border-white/25'
               }`}
             >
-              {/* Top Slot Bar */}
-              <div className="mb-1.5 flex items-center justify-between gap-1 px-0.5">
+              {/* Top Slot Bar (drag handle for slot reordering) */}
+              <div
+                draggable
+                onDragStart={(e) => handleSlotDragStart(e, idx)}
+                onDragEnd={() => {
+                  setDraggedSlotIndex(null);
+                  setDragOverSlotIndex(null);
+                }}
+                className="mb-1.5 flex items-center justify-between gap-1 px-0.5 cursor-grab active:cursor-grabbing"
+                title="Drag to reorder slot"
+              >
                 <div className="flex items-center gap-1 text-[11px] font-mono text-slate-300">
-                  <GripVertical className="h-3 w-3 text-slate-400 cursor-grab" />
+                  <GripVertical className="h-3 w-3 text-slate-400" />
                   <span className="font-semibold text-white">#{idx + 1}</span>
                   <span className="text-slate-400">{slot.duration}s</span>
                 </div>
@@ -259,19 +295,20 @@ export function PhotoSwapper({
               {/* 9:16 Auto Center-Cropped Frame */}
               <div className="relative aspect-[9/16] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0D0F17]">
                 <input
-                  ref={(el) => {
-                    singleInputRefs.current[idx] = el;
-                  }}
                   id={`slot-upload-${idx}`}
                   name={`slotUpload_${idx}`}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,.jpg,.jpeg,.png,.webp,.gif,.heic,.avif"
                   onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    if (file) onUploadSingleSlot(idx, file);
+                    const files = extractImageFiles(e.target.files);
+                    if (files.length > 0) {
+                      onUploadSingleSlot(idx, files[0]);
+                    } else if (e.target.files?.length > 0 && onInvalidFileNotice) {
+                      onInvalidFileNotice('Please select an image file (JPG, PNG, WebP).');
+                    }
                     e.target.value = '';
                   }}
-                  className="hidden"
+                  className="sr-only"
                 />
 
                 {slot.photoUrl ? (
@@ -281,24 +318,20 @@ export function PhotoSwapper({
                       alt={slot.photoName || `Slot ${idx + 1}`}
                       className="h-full w-full object-cover object-center"
                     />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        singleInputRefs.current[idx]?.click();
-                      }}
+                    <label
+                      htmlFor={`slot-upload-${idx}`}
+                      onClick={(e) => e.stopPropagation()}
                       className="absolute top-1.5 right-1.5 rounded-lg bg-black/75 px-2 py-0.5 text-[10px] font-medium text-white opacity-90 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity cursor-pointer"
                     >
                       Swap
-                    </button>
+                    </label>
                   </>
                 ) : (
-                  <button
-                    type="button"
+                  <label
+                    htmlFor={`slot-upload-${idx}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       onSelectSlot(idx);
-                      singleInputRefs.current[idx]?.click();
                     }}
                     className="flex h-full w-full flex-col items-center justify-center gap-2 p-2 text-center text-slate-400 hover:text-violet-300 transition-colors cursor-pointer"
                   >
@@ -309,7 +342,7 @@ export function PhotoSwapper({
                     <span className="font-mono text-[10px] text-slate-400">
                       9:16 crop
                     </span>
-                  </button>
+                  </label>
                 )}
 
                 {slot.overlayText && (
